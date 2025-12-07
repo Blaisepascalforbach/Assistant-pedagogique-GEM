@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atelier Gem - Guide Enseignant</title>
+    
+    <!-- Tailwind CSS pour le style -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React et ReactDOM pour la logique -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel pour comprendre le code React dans le navigateur -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Animations personnalisées */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.5s ease-out forwards; }
+        
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); }
+            100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+        }
+        .animate-pulse-ring { animation: pulse-ring 2s infinite; }
+        
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 overflow-hidden">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- COMPOSANTS ICONES (SVG) ---
+        // Recréés ici pour éviter les dépendances externes complexes dans un seul fichier HTML
+        const Icons = {
+            Sparkles: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>,
+            Info: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            ArrowRight: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>,
+            ArrowLeft: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>,
+            CheckCircle2: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>,
+            MousePointer2: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m12 6-2-2-6 6 12 12 6-6-6-6Z"/><path d="m22 22-6-6"/></svg>,
+            BookOpen: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+            Lightbulb: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>,
+            MessageSquare: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+            Upload: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>,
+            Play: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+            GraduationCap: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>,
+            X: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        };
+
+        // --- APPLICATION PRINCIPALE ---
+        function GemMasterclass() {
+            const [currentStep, setCurrentStep] = useState(1);
+            const [activeInfo, setActiveInfo] = useState(null);
+            const [typedInstructions, setTypedInstructions] = useState("");
+            
+            const fullInstructions = "Tu es un assistant disciplinaire destiné aux enseignants.\n\nTa mission est de les aider à : préparer leurs cours, concevoir des activités adaptées, différencier les apprentissages et proposer des soutiens...";
+
+            useEffect(() => {
+                setActiveInfo(null);
+                if (currentStep === 2) {
+                let i = 0;
+                const timer = setInterval(() => {
+                    setTypedInstructions(fullInstructions.substring(0, i));
+                    i++;
+                    if (i > fullInstructions.length) clearInterval(timer);
+                }, 10);
+                return () => clearInterval(timer);
+                } else {
+                setTypedInstructions("");
+                }
+            }, [currentStep]);
+
+            const steps = [
+                {
+                id: 1,
+                title: "1. Découverte de l'Interface",
+                subtitle: "Comprendre les outils à disposition",
+                description: "Voici l'écran de création vide. Cliquez sur les pastilles violettes pour comprendre le rôle de chaque zone.",
+                interactions: {
+                    "name": {
+                    title: "Le Nom du Gem",
+                    text: "C'est l'étiquette de votre assistant. \n💡 Conseil Pro : Soyez précis pour vos élèves. Préférez 'Tuteur Maths Géométrie' à 'Mon Bot'.",
+                    icon: <Icons.BookOpen className="w-5 h-5 text-indigo-300" />
+                    },
+                    "desc": {
+                    title: "La Description",
+                    text: "Une phrase courte qui apparaît sous le titre. \n💡 Conseil Pro : Indiquez l'objectif pédagogique (ex: 'Pour réviser le chapitre 3').",
+                    icon: <Icons.Info className="w-5 h-5 text-indigo-300" />
+                    },
+                    "instr": {
+                    title: "Les Instructions (Cœur du système)",
+                    text: "C'est ici que vous programmez l'intelligence. \n⚠️ Si cette case est vide, l'IA sera banale. Vous devez lui donner un Rôle, une Mission et des Contraintes.",
+                    icon: <Icons.Sparkles className="w-5 h-5 text-indigo-300" />
+                    },
+                    "know": {
+                    title: "Connaissances (RAG)",
+                    text: "Votre bibliothèque personnelle. \n💡 Conseil Pro : Déposez vos propres PDF de cours ici. L'IA utilisera VOS définitions, pas celles d'internet.",
+                    icon: <Icons.Upload className="w-5 h-5 text-indigo-300" />
+                    },
+                    "preview": {
+                    title: "Zone de Prévisualisation",
+                    text: "C'est votre bac à sable. Cette zone simule l'apparence finale de l'assistant sur téléphone ou ordinateur.",
+                    icon: <Icons.Play className="w-5 h-5 text-indigo-300" />
+                    },
+                    "test": {
+                    title: "Zone de Test",
+                    text: "Ne lancez jamais un assistant sans l'avoir testé ici ! \n💡 Astuce : Posez une question piège pour vérifier s'il respecte bien vos consignes.",
+                    icon: <Icons.MessageSquare className="w-5 h-5 text-indigo-300" />
+                    }
+                }
+                },
+                {
+                id: 2,
+                title: "2. La Configuration",
+                subtitle: "L'enseignant à l'œuvre",
+                description: "Regardez comment nous remplissons les champs pour créer un 'Assistant Disciplinaire' spécialisé.",
+                interactions: {
+                    "role": {
+                    title: "1. Définir la Posture",
+                    text: "« Tu es un assistant disciplinaire... » \nEn écrivant cela, vous forcez l'IA à adopter un ton professionnel et pédagogique.",
+                    icon: <Icons.GraduationCap className="w-5 h-5 text-indigo-300" />
+                    },
+                    "mission": {
+                    title: "2. Définir les Tâches",
+                    text: "« Ta mission est de préparer des cours... » \nListez les verbes d'action. C'est votre cahier des charges.",
+                    icon: <Icons.CheckCircle2 className="w-5 h-5 text-indigo-300" />
+                    },
+                    "save": {
+                    title: "3. Enregistrer",
+                    text: "Une fois satisfait, ce bouton transforme votre texte en un outil interactif pérenne.",
+                    icon: <Icons.MousePointer2 className="w-5 h-5 text-indigo-300" />
+                    }
+                }
+                },
+                {
+                id: 3,
+                title: "3. Le Résultat Final",
+                subtitle: "Votre nouvel outil de travail",
+                description: "Voici votre assistant prêt à l'emploi. L'interface est épurée pour se concentrer sur l'échange.",
+                interactions: {
+                    "final": {
+                    title: "Un Expert Dédié",
+                    text: "Cet outil connaît votre contexte scolaire. Vous n'avez plus besoin de répéter 'Je suis prof de...' à chaque requête.",
+                    icon: <Icons.Sparkles className="w-5 h-5 text-indigo-300" />
+                    },
+                    "chat": {
+                    title: "Prêt à travailler",
+                    text: "Utilisez cet assistant pour générer des quiz, différencier des exercices ou simplifier des textes complexes en quelques secondes.",
+                    icon: <Icons.MessageSquare className="w-5 h-5 text-indigo-300" />
+                    }
+                }
+                }
+            ];
+
+            const currentStepData = steps[currentStep - 1];
+
+            // Composant Hotspot
+            const Hotspot = ({ id, className, pulse = true }) => (
+                <button
+                onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveInfo(currentStepData.interactions[id]);
+                }}
+                className={`absolute z-20 w-8 h-8 rounded-full flex items-center justify-center shadow-lg transition-all transform hover:scale-110 border-2 border-white cursor-pointer ${
+                    activeInfo === currentStepData.interactions[id] 
+                    ? 'bg-amber-400 scale-110 ring-4 ring-amber-200' 
+                    : 'bg-indigo-600 hover:bg-indigo-700'
+                } ${className} ${pulse && activeInfo !== currentStepData.interactions[id] ? 'animate-pulse' : ''}`}
+                aria-label="Voir l'info"
+                >
+                {activeInfo === currentStepData.interactions[id] ? (
+                    <Icons.Info className="w-5 h-5 text-indigo-900" />
+                ) : (
+                    <span className="text-white font-bold text-lg">+</span>
+                )}
+                </button>
+            );
+
+            return (
+                <div className="flex h-screen bg-slate-50 font-sans text-slate-800 overflow-hidden">
+                
+                {/* --- VOLET GAUCHE (GUIDE) --- */}
+                <div className="w-1/3 min-w-[320px] bg-white border-r border-slate-200 flex flex-col shadow-xl z-30">
+                    
+                    {/* Header */}
+                    <div className="p-6 bg-indigo-800 text-white">
+                    <div className="flex items-center gap-2 mb-2">
+                        <Icons.Sparkles className="w-6 h-6 text-amber-300" />
+                        <h1 className="text-xl font-bold">Atelier Gem</h1>
+                    </div>
+                    <p className="text-indigo-200 text-sm font-medium">Créer son assistant pédagogique</p>
+                    </div>
+
+                    {/* Corps du guide */}
+                    <div className="flex-1 overflow-y-auto p-6 flex flex-col">
+                    
+                    {/* Barre de progression */}
+                    <div className="flex items-center justify-between mb-8 relative px-2">
+                        <div className="absolute top-1/2 left-0 w-full h-0.5 bg-slate-200 -z-10"></div>
+                        {[1, 2, 3].map((step) => (
+                        <button
+                            key={step}
+                            onClick={() => setCurrentStep(step)}
+                            className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 border-4 ${
+                            currentStep === step 
+                                ? 'bg-indigo-600 text-white border-indigo-100 scale-110 shadow-lg' 
+                                : currentStep > step 
+                                ? 'bg-green-500 text-white border-white' 
+                                : 'bg-slate-300 text-slate-500 border-white'
+                            }`}
+                        >
+                            {currentStep > step ? <Icons.CheckCircle2 className="w-5 h-5" /> : step}
+                        </button>
+                        ))}
+                    </div>
+
+                    <div className="mb-6">
+                        <h2 className="text-2xl font-bold text-slate-800 mb-1">{currentStepData.title}</h2>
+                        <p className="text-indigo-600 font-medium mb-4">{currentStepData.subtitle}</p>
+                        <p className="text-slate-600 text-sm leading-relaxed">{currentStepData.description}</p>
+                    </div>
+
+                    {/* Carte d'information dynamique */}
+                    <div className="flex-1">
+                        {activeInfo ? (
+                        <div className="bg-indigo-900 text-white p-6 rounded-xl shadow-lg animate-fadeIn border border-indigo-700 relative">
+                            <button 
+                            onClick={() => setActiveInfo(null)}
+                            className="absolute top-3 right-3 text-indigo-300 hover:text-white"
+                            >
+                            <Icons.X className="w-5 h-5" />
+                            </button>
+                            <div className="flex items-center gap-3 mb-4 border-b border-indigo-700 pb-3">
+                            <div className="p-2 bg-indigo-800 rounded-lg">
+                                {activeInfo.icon}
+                            </div>
+                            <h3 className="font-bold text-lg text-amber-300">{activeInfo.title}</h3>
+                            </div>
+                            <p className="text-indigo-50 leading-relaxed whitespace-pre-line">
+                            {activeInfo.text}
+                            </p>
+                        </div>
+                        ) : (
+                        <div className="h-full border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-center p-6 text-slate-400 bg-slate-50">
+                            <Icons.MousePointer2 className="w-10 h-10 mb-3 text-indigo-300 animate-pulse" />
+                            <p className="font-medium">Cliquez sur une pastille <span className="inline-block w-3 h-3 bg-indigo-600 rounded-full mx-1"></span> à droite pour voir l'explication.</p>
+                        </div>
+                        )}
+                    </div>
+
+                    </div>
+
+                    {/* Footer Navigation */}
+                    <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-between">
+                    <button 
+                        onClick={() => setCurrentStep(Math.max(1, currentStep - 1))}
+                        disabled={currentStep === 1}
+                        className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center gap-2"
+                    >
+                        <Icons.ArrowLeft className="w-4 h-4" /> Précédent
+                    </button>
+                    <button 
+                        onClick={() => setCurrentStep(Math.min(3, currentStep + 1))}
+                        disabled={currentStep === 3}
+                        className="px-6 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all text-sm font-medium flex items-center gap-2"
+                    >
+                        Suivant <Icons.ArrowRight className="w-4 h-4" />
+                    </button>
+                    </div>
+                </div>
+
+                {/* --- VOLET DROIT (SIMULATION INTERACTIVE) --- */}
+                <div className="flex-1 bg-slate-100 p-4 md:p-8 flex items-center justify-center overflow-auto relative" onClick={() => setActiveInfo(null)}>
+                    
+                    {/* Fond décoratif */}
+                    <div className="absolute inset-0 opacity-5 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#4f46e5 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
+
+                    {/* Conteneur de l'interface simulée */}
+                    <div className="w-full max-w-6xl h-full max-h-[900px] bg-white rounded-xl shadow-2xl flex flex-col border border-slate-300 overflow-hidden transition-all duration-500">
+                    
+                    {/* --- TOP BAR (Mockup) --- */}
+                    <div className="h-16 border-b border-slate-200 flex items-center justify-between px-6 bg-white shrink-0 z-10">
+                        {currentStep !== 3 ? (
+                        <>
+                            <div className="flex items-center gap-4">
+                            <div className="p-2 bg-slate-100 rounded-full"><Icons.ArrowLeft className="w-5 h-5 text-slate-500" /></div>
+                            <h2 className="text-lg font-medium text-slate-700">
+                                {currentStep === 1 ? "Nouveau Gem" : "Assistant IA de discipline"}
+                            </h2>
+                            </div>
+                            <div className="relative">
+                            <button className={`px-6 py-2 rounded-full text-sm font-bold transition-colors ${currentStep === 2 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                Enregistrer
+                            </button>
+                            {currentStep === 2 && <Hotspot id="save" className="-bottom-2 -left-2" />}
+                            </div>
+                        </>
+                        ) : (
+                        <>
+                            <div className="text-lg font-medium text-slate-600">Gemini</div>
+                            <div className="px-3 py-1 bg-slate-100 text-xs rounded text-slate-500 font-medium">Gemini Advanced</div>
+                        </>
+                        )}
+                    </div>
+
+                    {/* --- CONTENU PRINCIPAL --- */}
+                    <div className="flex-1 flex overflow-hidden">
+                        
+                        {/* ETAPES 1 & 2 : Mode Édition */}
+                        {currentStep !== 3 && (
+                        <>
+                            {/* Colonne Gauche (Formulaire) */}
+                            <div className="w-1/2 p-8 overflow-y-auto border-r border-slate-100 relative bg-white">
+                            
+                            {/* Champ NOM */}
+                            <div className="mb-8 relative group">
+                                <label className="block text-sm font-bold text-slate-700 mb-2">Nom</label>
+                                <div className="relative">
+                                <input 
+                                    type="text" 
+                                    readOnly
+                                    value={currentStep === 2 ? "Assistant IA de discipline" : ""}
+                                    placeholder="Donnez un nom à votre Gem"
+                                    className={`w-full p-3 rounded-lg border-2 ${currentStep === 2 ? 'border-blue-500 bg-blue-50' : 'border-slate-300'} text-slate-700`} 
+                                />
+                                {currentStep === 1 && <Hotspot id="name" className="top-1/2 -translate-y-1/2 right-2" />}
+                                </div>
+                            </div>
+
+                            {/* Champ DESCRIPTION */}
+                            <div className="mb-8 relative">
+                                <label className="block text-sm font-bold text-slate-700 mb-2">Description</label>
+                                <div className="relative">
+                                <input 
+                                    type="text" 
+                                    readOnly
+                                    value={currentStep === 2 ? "Assistant disciplinaire pour soutenir la préparation des cours..." : ""}
+                                    placeholder="Décrivez votre Gem..."
+                                    className="w-full p-3 rounded-lg border border-slate-300 text-slate-700" 
+                                />
+                                {currentStep === 1 && <Hotspot id="desc" className="top-1/2 -translate-y-1/2 right-2" />}
+                                </div>
+                            </div>
+
+                            {/* Champ INSTRUCTIONS */}
+                            <div className="mb-8 relative">
+                                <div className="flex items-center gap-2 mb-2">
+                                <label className="text-sm font-bold text-slate-700">Instructions</label>
+                                <Icons.Info className="w-4 h-4 text-slate-400" />
+                                </div>
+                                <div className="relative h-64">
+                                <textarea 
+                                    readOnly
+                                    className={`w-full h-full p-3 rounded-lg border-2 resize-none ${currentStep === 2 ? 'border-blue-500 text-slate-800' : 'border-slate-300 text-slate-400'}`}
+                                    placeholder="Ex: Tu es un expert..."
+                                    value={currentStep === 2 ? typedInstructions : ""}
+                                />
+                                {currentStep === 1 && <Hotspot id="instr" className="top-4 right-4" />}
+                                {currentStep === 2 && (
+                                    <>
+                                    <Hotspot id="role" className="top-4 right-4" />
+                                    <Hotspot id="mission" className="top-20 right-4" />
+                                    </>
+                                )}
+                                </div>
+                            </div>
+
+                            {/* Champ CONNAISSANCES */}
+                            <div className="relative">
+                                <div className="flex items-center gap-2 mb-2">
+                                <label className="text-sm font-bold text-slate-700">Connaissances</label>
+                                <Icons.Info className="w-4 h-4 text-slate-400" />
+                                </div>
+                                <div className="border border-slate-300 rounded-lg p-4 bg-white flex items-center justify-between text-slate-400 relative">
+                                <span>Ajoutez des fichiers...</span>
+                                <Icons.Upload className="w-5 h-5" />
+                                {currentStep === 1 && <Hotspot id="know" className="top-1/2 -translate-y-1/2 right-12" />}
+                                </div>
+                            </div>
+                            </div>
+
+                            {/* Colonne Droite (Prévisualisation) */}
+                            <div className="w-1/2 bg-slate-50 flex flex-col items-center justify-center relative border-l border-slate-200">
+                            <div className="absolute top-4 left-4 flex items-center gap-2">
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Prévisualiser</span>
+                                {currentStep === 1 && <Hotspot id="preview" className="relative ml-2" />}
+                            </div>
+
+                            <div className="w-full max-w-sm flex flex-col items-center">
+                                <div className="w-24 h-24 bg-slate-200 rounded-full flex items-center justify-center mb-6 shadow-sm">
+                                {currentStep === 2 ? <span className="text-4xl font-serif text-slate-600">A</span> : <Icons.Sparkles className="text-white w-10 h-10" />}
+                                </div>
+                                
+                                <h3 className="text-2xl text-slate-800 font-medium mb-3 text-center">
+                                {currentStep === 2 ? "Assistant IA de discipline" : "Nom du Gem"}
+                                </h3>
+                                
+                                <p className="text-slate-500 text-center text-sm mb-12 px-8">
+                                {currentStep === 2 
+                                    ? "Assistant disciplinaire pour soutenir la préparation des cours..." 
+                                    : "Pour prévisualiser votre Gem, commencez par lui donner un nom"}
+                                </p>
+
+                                <div className="w-full bg-white rounded-full p-4 px-6 shadow-sm border border-slate-200 flex justify-between items-center relative">
+                                <span className="text-slate-400 text-sm">Demandez à Gemini</span>
+                                <Icons.ArrowRight className="w-5 h-5 text-slate-300" />
+                                {currentStep === 1 && <Hotspot id="test" className="top-1/2 -translate-y-1/2 -right-3" />}
+                                </div>
+                            </div>
+                            </div>
+                        </>
+                        )}
+
+                        {/* ETAPE 3 : RÉSULTAT FINAL */}
+                        {currentStep === 3 && (
+                        <div className="w-full flex flex-col items-center justify-center bg-white relative p-8">
+                            <div className="max-w-3xl w-full text-center space-y-8">
+                                
+                                {/* Identité */}
+                                <div className="space-y-4 relative inline-block">
+                                <div className="w-20 h-20 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mx-auto text-3xl font-serif">A</div>
+                                <h1 className="text-5xl text-slate-800 tracking-tight font-medium relative">
+                                    Assistant IA de discipline
+                                    <Hotspot id="final" className="-top-4 -right-8" />
+                                </h1>
+                                <p className="text-slate-600 text-lg max-w-xl mx-auto leading-relaxed">
+                                    Assistant disciplinaire pour soutenir la préparation des cours, la conception d'activités...
+                                </p>
+                                </div>
+
+                                {/* Zone de Chat */}
+                                <div className="w-full max-w-2xl mx-auto mt-12 relative">
+                                <div className="bg-slate-100 rounded-full h-16 flex items-center px-6 justify-between hover:bg-slate-200 transition-colors cursor-text group">
+                                    <span className="text-slate-500 text-lg">Comment différencier mon cours sur...</span>
+                                    <div className="flex gap-4 text-slate-400">
+                                        <Icons.Upload className="w-6 h-6 group-hover:text-slate-600 transition-colors" />
+                                        <Icons.ArrowRight className="w-6 h-6 text-slate-600" />
+                                    </div>
+                                </div>
+                                <Hotspot id="chat" className="top-1/2 -translate-y-1/2 -right-4" />
+                                </div>
+                            </div>
+                        </div>
+                        )}
+
+                    </div>
+                    </div>
+
+                </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<GemMasterclass />);
+    </script>
+</body>
+</html>
